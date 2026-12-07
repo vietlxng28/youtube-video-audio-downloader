@@ -75,6 +75,17 @@ echo.
 echo 1. Tu dong (Tot nhat) ^| 2. 1080p ^| 3. 720p ^| 4. 480p
 set "RES=1"
 set /p "RES=Chon chat luong (1-4) [Mac dinh: 1]: "
+if "%HAS_FFMPEG%"=="0" (
+    echo.
+    echo [!] Thieu FFmpeg: Tu dong tai ban gop san ^(toi da 720p^) de tranh loi tach file.
+    set FORMAT=-f "b[ext=mp4]/b"
+    if "%RES%"=="3" set FORMAT=-f "b[height<=720][ext=mp4]/b[height<=720]/b"
+    if "%RES%"=="4" set FORMAT=-f "b[height<=480][ext=mp4]/b[height<=480]/b"
+    echo.
+    echo Dang tai xuong...
+    %BASE_CMD% %FORMAT% -o "%%(title)s_%%(resolution)s.%%(ext)s" "%URL%"
+    goto VideoDone
+)
 call :SelectAudioLang
 set "V_SEL=bv*"
 set "FB_SEL=/b"
@@ -97,7 +108,7 @@ if "%ALANG%"=="1" (
 )
 echo.
 echo Dang tai xuong...
-%BASE_CMD% %FORMAT% --merge-output-format mp4 -o "%%(title)s_%%(resolution)s.%%(ext)s" "%URL%"
+%BASE_CMD% %FORMAT% --merge-output-format mp4 -o "%%(title)s_%%(resolution)s%A_SUFFIX%.%%(ext)s" "%URL%"
 if %errorlevel% equ 0 goto VideoDone
 if "%ALANG%"=="1" goto VideoDone
 echo.
@@ -140,7 +151,7 @@ if "%ALANG%"=="1" (
 )
 echo.
 echo Dang moc noi va tai luong am thanh...
-%BASE_CMD% -f "%AUD_F%" -x --audio-format %A_FMT% --audio-quality %A_Q% --embed-thumbnail --add-metadata -o "%%(title)s.%%(ext)s" "%URL%"
+%BASE_CMD% -f "%AUD_F%" -x --audio-format %A_FMT% --audio-quality %A_Q% --embed-thumbnail --add-metadata -o "%%(title)s%A_SUFFIX%.%%(ext)s" "%URL%"
 if %errorlevel% equ 0 goto AudioDone
 if "%ALANG%"=="1" goto AudioDone
 echo.
@@ -163,13 +174,16 @@ set "ALANG=1"
 set /p "ALANG=Chon phien ban am thanh (1-3) [Mac dinh: 1]: "
 set "A_SEL=ba"
 set "A_LANG_NAME="
+set "A_SUFFIX="
 if "%ALANG%"=="2" (
     set "A_SEL=ba[language=vi]"
     set "A_LANG_NAME=Tieng Viet"
+    set "A_SUFFIX=_vi"
 )
 if "%ALANG%"=="3" (
     set "A_SEL=ba[language=en]"
     set "A_LANG_NAME=Tieng Anh"
+    set "A_SUFFIX=_en"
 )
 goto :eof
 :DownloadPlaylist
@@ -178,7 +192,21 @@ set /p "URL=Dan link playlist/kenh vao day: "
 if "%URL%"=="" goto MainMenu
 echo.
 echo 1. Tu dong (Tot nhat) ^| 2. 1080p ^| 3. 720p ^| 4. 480p
+set "RES=1"
 set /p "RES=Chon chat luong (1-4) [Mac dinh: 1]: "
+if "%HAS_FFMPEG%"=="0" (
+    echo.
+    echo [!] Thieu FFmpeg: Tu dong tai ban gop san de tranh loi tach file.
+    set FORMAT=-f "b[ext=mp4]/b"
+    if "%RES%"=="3" set FORMAT=-f "b[height<=720][ext=mp4]/b[height<=720]/b"
+    if "%RES%"=="4" set FORMAT=-f "b[height<=480][ext=mp4]/b[height<=480]/b"
+    echo.
+    echo Dang quet va tai playlist video...
+    %BASE_CMD% -i %FORMAT% --yes-playlist -o "%%(playlist_title)s/%%(playlist_index)02d - %%(title)s.%%(ext)s" "%URL%"
+    echo.
+    pause
+    goto MainMenu
+)
 set FORMAT=-f "bv*+ba/b"
 if "%RES%"=="2" set FORMAT=-f "bv*[height<=1080]+ba/b[height<=1080]/b"
 if "%RES%"=="3" set FORMAT=-f "bv*[height<=720]+ba/b[height<=720]/b"
@@ -224,10 +252,16 @@ pause
 goto MainMenu
 :DownloadSubtitle
 echo.
+if "%HAS_FFMPEG%"=="0" (
+    echo [!] Chuc nang nay bat buoc phai co FFmpeg de ghep va nhung phu de.
+    pause
+    goto MainMenu
+)
 set /p "URL=Dan link video vao day: "
 if "%URL%"=="" goto MainMenu
 echo.
 echo 1. Tu dong (Tot nhat) ^| 2. 1080p ^| 3. 720p ^| 4. 480p
+set "RES=1"
 set /p "RES=Chon chat luong (1-4) [Mac dinh: 1]: "
 set FORMAT=-f "bv*+ba/b"
 if "%RES%"=="2" set FORMAT=-f "bv*[height<=1080]+ba/b[height<=1080]/b"
@@ -250,6 +284,7 @@ set /p "URL=Dan link video vao day: "
 if "%URL%"=="" goto MainMenu
 echo.
 echo 1. Tu dong (Tot nhat) ^| 2. 1080p ^| 3. 720p ^| 4. 480p
+set "RES=1"
 set /p "RES=Chon chat luong (1-4) [Mac dinh: 1]: "
 set FORMAT=-f "bv*+ba/b"
 if "%RES%"=="2" set FORMAT=-f "bv*[height<=1080]+ba/b[height<=1080]/b"
@@ -257,7 +292,7 @@ if "%RES%"=="3" set FORMAT=-f "bv*[height<=720]+ba/b[height<=720]/b"
 if "%RES%"=="4" set FORMAT=-f "bv*[height<=480]+ba/b[height<=480]/b"
 echo.
 echo Dang tai va cat bo quang cao/tai tro...
-%BASE_CMD% %FORMAT% --merge-output-format mp4 --sponsorblock-remove all -o "%%(title)s_NoAds.%%(ext)s" "%URL%"
+%BASE_CMD% %FORMAT% --merge-output-format mp4 --sponsorblock-remove default -o "%%(title)s_NoAds.%%(ext)s" "%URL%"
 echo.
 pause
 goto MainMenu
